@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>لوحة المدير | مول زويل</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body {
+            background: #000;
+            color: #00ff41;
+            font-family: monospace;
+            padding: 20px;
+        }
+
+        .log-card {
+            background: #111;
+            border-right: 5px solid #00ff41;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .btn-map {
+            background: #4285F4;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .user-name {
+            color: #ffcc00;
+            font-size: 1.1rem;
+            display: block;
+        }
+
+        .user-info {
+            color: #00fbff;
+            font-size: 0.9rem;
+        }
+
+        .pass-tag {
+            background: #ff4444;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            float: left;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🛡️ إدارة مول زويل | الطلبات الواردة</h1>
+    <div id="logs"></div>
+
+    <script>
+        const socket = io();
+        socket.on('admin_receive', (data) => {
+            const div = document.createElement('div');
+            div.className = 'log-card';
+            const mapUrl = `https://google.com{data.lat},${data.lon}`;
+
+            div.innerHTML = `
+                <div class="pass-tag">رمز التحقق: ${data.userPass}</div>
+                <span class="user-name">👤 العميل: ${data.userName}</span>
+                <span class="user-info">📞 الهاتف: ${data.userPhone}</span>
+                <p>🛒 طلب <b>${data.productName}</b> من <b>${data.shopName}</b></p>
+                <strong>🕒 [${new Date().toLocaleTimeString()}]</strong><br>
+                <button class="btn-map" onclick="window.open('${mapUrl}', '_blank')">📍 موقع العميل على الخريطة</button>
+            `;
+            document.getElementById('logs').prepend(div);
+        });
+    </script>
+</body>
+
+</html>

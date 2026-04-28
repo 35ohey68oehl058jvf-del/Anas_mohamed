@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>مول زويل | اطلب الآن</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        :root {
+            --gold: #ffcc00;
+            --bg: #050505;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: white;
+            font-family: sans-serif;
+            text-align: center;
+        }
+
+        .hero {
+            padding: 20px;
+            background: #111;
+            border-bottom: 2px solid var(--gold);
+            position: relative;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 40px;
+        }
+
+        .card {
+            background: #151515;
+            border: 1px solid #333;
+            border-radius: 20px;
+            padding: 20px;
+            cursor: pointer;
+        }
+
+        .btn {
+            background: var(--gold);
+            color: black;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-logout {
+            background: #ff4444;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            position: absolute;
+            left: 10px;
+            top: 10px;
+            border: none;
+            font-size: 12px;
+        }
+
+        #registrationOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .reg-card {
+            background: #1a1a1a;
+            padding: 30px;
+            border-radius: 20px;
+            border: 2px solid var(--gold);
+            width: 90%;
+            max-width: 400px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #000;
+            color: white;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .pass-box {
+            background: #222;
+            color: var(--gold);
+            padding: 10px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 1px dashed var(--gold);
+            font-family: monospace;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="registrationOverlay">
+        <div class="reg-card" id="regForm">
+            <h2>أهلاً بك في مول زويل</h2>
+            <input type="text" id="userNameInput" placeholder="الاسم الرباعي">
+            <input type="tel" id="userPhoneInput" placeholder="رقم الموبايل">
+            <button class="btn" onclick="saveUser()">إنشاء حساب وتفعيل الموقع 📍</button>
+        </div>
+        <!-- شاشة عرض كلمة السر الجديدة -->
+        <div class="reg-card" id="passDisplay" style="display:none;">
+            <h2 style="color:var(--gold)">تم إنشاء حسابك بنجاح!</h2>
+            <p>كلمة السر الخاصة بك للتحقق هي:</p>
+            <div class="pass-box" id="generatedPass"></div>
+            <p style="font-size: 0.8rem; color: #bbb;">احفظ هذه الكلمة، سيتم إرسالها للأدمن مع كل طلب.</p>
+            <button class="btn" onclick="finishReg()">دخول للمول</button>
+        </div>
+    </div>
+
+    <div class="hero">
+        <button class="btn-logout" onclick="logout()">تسجيل الخروج 🚪</button>
+        <h1 id="title">ZEWAIL PLAZA</h1>
+        <p id="userWelcome"></p>
+        <button id="backBtn" style="display:none;" onclick="showCats()">← العودة</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+
+    <script>
+        const socket = io();
+        const data = {
+            "حضرموت داندي": ["موزة ضاني", "ربع فرخة مندي"],
+            "تاون كاربت": ["سجاد تركي", "مشاية مودرن"]
+        };
+
+        window.onload = () => {
+            if (!localStorage.getItem('zewail_user')) {
+                document.getElementById('registrationOverlay').style.display = 'flex';
+            } else {
+                showCats();
+                updateWelcome();
+            }
+        };
+
+        function generatePassword(length = 8) {
+            const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // حروف وأرقام واضحة
+            let retVal = "";
+            for (let i = 0; i < length; ++i) {
+                retVal += charset.charAt(Math.floor(Math.random() * charset.length));
+            }
+            return retVal;
+        }
+
+        function saveUser() {
+            const name = document.getElementById('userNameInput').value;
+            const phone = document.getElementById('userPhoneInput').value;
+
+            if (name.trim().split(' ').length < 4) return alert("يرجى كتابة الاسم رباعي");
+            if (phone.length < 11) return alert("يرجى إدخال رقم صحيح");
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    const password = generatePassword();
+                    const userData = {
+                        name: name,
+                        phone: phone,
+                        password: password,
+                        lat: pos.coords.latitude,
+                        lon: pos.coords.longitude
+                    };
+                    localStorage.setItem('zewail_user', JSON.stringify(userData));
+
+                    document.getElementById('regForm').style.display = 'none';
+                    document.getElementById('generatedPass').innerText = password;
+                    document.getElementById('passDisplay').style.display = 'block';
+                }, () => alert("يجب السماح بالموقع لتشغيل الخدمة"));
+            }
+        }
+
+        function finishReg() {
+            document.getElementById('registrationOverlay').style.display = 'none';
+            showCats();
+            updateWelcome();
+        }
+
+        function logout() {
+            if (confirm("هل تريد تسجيل الخروج؟ سيتم حذف بياناتك من هذا الجهاز.")) {
+                localStorage.removeItem('zewail_user');
+                location.reload();
+            }
+        }
+
+        function updateWelcome() {
+            const user = JSON.parse(localStorage.getItem('zewail_user'));
+            document.getElementById('userWelcome').innerText = `مرحباً: ${user.name} (رمزك: ${user.password})`;
+        }
+
+        function showCats() {
+            document.getElementById('title').innerText = "ZEWAIL PLAZA";
+            document.getElementById('backBtn').style.display = "none";
+            document.getElementById('grid').innerHTML = Object.keys(data).map(cat => `
+                <div class="card" onclick="showProds('${cat}')"><h3>${cat}</h3></div>
+            `).join('');
+        }
+
+        function showProds(cat) {
+            document.getElementById('title').innerText = cat;
+            document.getElementById('backBtn').style.display = "inline-block";
+            document.getElementById('grid').innerHTML = data[cat].map(prod => `
+                <div class="card">
+                    <h3>${prod}</h3>
+                    <button class="btn" onclick="order('${prod}', '${cat}')">طلب سريع 📩</button>
+                </div>
+            `).join('');
+        }
+
+        function order(prod, cat) {
+            const user = JSON.parse(localStorage.getItem('zewail_user'));
+            socket.emit('shop_click', {
+                userName: user.name,
+                userPhone: user.phone,
+                userPass: user.password, // إرسال كلمة السر للأدمن
+                shopName: cat,
+                productName: prod,
+                lat: user.lat,
+                lon: user.lon
+            });
+            alert(`تم طلب ${prod} ✅`);
+        }
+    </script>
+</body>
+
+</html>
